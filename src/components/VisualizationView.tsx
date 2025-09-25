@@ -3,16 +3,18 @@
 import { RequestResult, DataPattern, VisualizationConfig } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 interface VisualizationViewProps {
   result: RequestResult;
   pattern: DataPattern;
   visualization: VisualizationConfig;
+  onAIVisualizationClick: () => void;
 }
 
-export function VisualizationView({ result, pattern, visualization }: VisualizationViewProps) {
+export function VisualizationView({ result, pattern, visualization, onAIVisualizationClick }: VisualizationViewProps) {
   const [showRaw, setShowRaw] = useState(false);
 
   const renderContent = () => {
@@ -172,6 +174,14 @@ export function VisualizationView({ result, pattern, visualization }: Visualizat
               </CardDescription>
             </div>
             <div className="flex gap-2">
+              <Button
+                onClick={onAIVisualizationClick}
+                size="sm"
+                className="mr-2"
+              >
+                <Sparkles className="h-4 w-4 mr-2" />
+                AI Visualization
+              </Button>
               <Badge variant={result.response.status < 400 ? 'default' : 'destructive'}>
                 {result.response.status}
               </Badge>
