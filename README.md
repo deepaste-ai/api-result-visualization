@@ -1,5 +1,7 @@
 # API Result Visualizer
 
+![App Screenshot / 应用截图](public/screenshot.png)
+
 Transform any cURL command into beautiful, interactive visualizations powered by AI. Paste a cURL command and instantly get structured views, charts, and custom AI-generated visualizations with version management and sharing capabilities.
 
 ## ✨ Features
