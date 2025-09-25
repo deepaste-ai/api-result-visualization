@@ -38,7 +38,7 @@ export function HtmlVisualizationViewer({
   }, [htmlContent, data]);
 
   return (
-    <div className="border border-border rounded-lg overflow-hidden">
+    <div className="border border-border rounded-[1px] overflow-hidden">
       <iframe
         ref={iframeRef}
         className="w-full h-[600px] border-0"

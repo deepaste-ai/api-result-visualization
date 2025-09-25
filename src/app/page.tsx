@@ -4,7 +4,76 @@ import { useState } from 'react';
 import { CurlInput } from '@/components/CurlInput';
 import { CompactCurlAnalysis } from '@/components/CompactCurlAnalysis';
 import { ResultViewTabs } from '@/components/ResultViewTabs';
-import { RequestResult, DataPattern, VisualizationConfig } from '@/types';
+import { RequestResult, DataPattern, VisualizationConfig, AIVisualizationVersions, AIVisualizationVersion } from '@/types';
+
+// Helper functions for version management
+const createInitialVersions = (htmlContent: string, featureId: string, templateName?: string): AIVisualizationVersions => {
+  const version: AIVisualizationVersion = {
+    id: `version-${Date.now()}`,
+    name: templateName || `Version 1`,
+    htmlContent,
+    createdAt: new Date(),
+  };
+
+  return {
+    versions: [version],
+    activeVersionId: version.id,
+    featureId,
+  };
+};
+
+const addNewVersion = (currentVersions: AIVisualizationVersions, htmlContent: string, requirements?: string): AIVisualizationVersions => {
+  const newVersion: AIVisualizationVersion = {
+    id: `version-${Date.now()}`,
+    name: `Version ${currentVersions.versions.length + 1}`,
+    htmlContent,
+    createdAt: new Date(),
+    requirements,
+  };
+
+  return {
+    ...currentVersions,
+    versions: [...currentVersions.versions, newVersion],
+    activeVersionId: newVersion.id,
+  };
+};
+
+const getStoredActiveVersion = (featureId: string): string | null => {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(`ai-viz-active-${featureId}`);
+};
+
+const storeActiveVersion = (featureId: string, versionId: string) => {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(`ai-viz-active-${featureId}`, versionId);
+};
+
+const getStoredVersions = (featureId: string): AIVisualizationVersions | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem(`ai-viz-versions-${featureId}`);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored);
+    // Convert date strings back to Date objects
+    parsed.versions = parsed.versions.map((v: any) => ({
+      ...v,
+      createdAt: new Date(v.createdAt)
+    }));
+    return parsed;
+  } catch (error) {
+    console.error('Failed to load stored versions:', error);
+    return null;
+  }
+};
+
+const storeVersions = (versions: AIVisualizationVersions) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`ai-viz-versions-${versions.featureId}`, JSON.stringify(versions));
+  } catch (error) {
+    console.error('Failed to store versions:', error);
+  }
+};
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
@@ -14,7 +83,7 @@ export default function Home() {
   const [visualization, setVisualization] = useState<VisualizationConfig | null>(null);
   const [curlCommand, setCurlCommand] = useState<string>('');
   const [matchedTemplate, setMatchedTemplate] = useState<any>(null);
-  const [aiHtmlContent, setAiHtmlContent] = useState<string | null>(null);
+  const [aiVersions, setAiVersions] = useState<AIVisualizationVersions | null>(null);
   const [showNewButton, setShowNewButton] = useState(false);
 
   const handleCurlSubmit = async (curl: string) => {
@@ -24,7 +93,7 @@ export default function Home() {
     setPattern(null);
     setVisualization(null);
     setMatchedTemplate(null);
-    setAiHtmlContent(null); // Reset AI visualization
+    setAiVersions(null); // Reset AI visualization versions
     setCurlCommand(curl); // Save the curl command
     setShowNewButton(false); // Hide new button during execution
 
@@ -48,9 +117,27 @@ export default function Home() {
       setVisualization(data.visualization);
       setMatchedTemplate(data.matchedTemplate);
 
-      // If we have a matched template, set it as the AI content immediately
+      // If we have a matched template, create initial version system
       if (data.matchedTemplate?.htmlContent) {
-        setAiHtmlContent(data.matchedTemplate.htmlContent);
+        const featureId = data.matchedTemplate.featureId || 'unknown';
+
+        // Try to load existing versions from localStorage
+        let storedVersions = getStoredVersions(featureId);
+
+        if (storedVersions) {
+          // Use stored versions
+          setAiVersions(storedVersions);
+        } else {
+          // Create new version system with the matched template
+          let initialVersions = createInitialVersions(
+            data.matchedTemplate.htmlContent,
+            featureId,
+            data.matchedTemplate.name
+          );
+
+          setAiVersions(initialVersions);
+          storeVersions(initialVersions);
+        }
       }
 
       // Show new button after successful execution
@@ -84,7 +171,23 @@ export default function Home() {
       }
 
       const data = await response.json();
-      setAiHtmlContent(data.htmlContent);
+
+      // Create or update version system
+      if (aiVersions) {
+        // Add new version to existing versions
+        const updatedVersions = addNewVersion(aiVersions, data.htmlContent, requirements);
+        setAiVersions(updatedVersions);
+        // Store the complete version system and active version
+        storeVersions(updatedVersions);
+        storeActiveVersion(updatedVersions.featureId, updatedVersions.activeVersionId!);
+      } else {
+        // Create initial version system (fallback case)
+        const featureId = result.request.url; // Use URL as fallback feature ID
+        const initialVersions = createInitialVersions(data.htmlContent, featureId);
+        setAiVersions(initialVersions);
+        storeVersions(initialVersions);
+        storeActiveVersion(featureId, initialVersions.activeVersionId!);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate AI visualization');
     }
@@ -97,13 +200,47 @@ export default function Home() {
     await handleAIVisualizationRequest(modificationPrompt);
   };
 
+  const handleVersionSwitch = (versionId: string) => {
+    if (!aiVersions) return;
+
+    const updatedVersions = {
+      ...aiVersions,
+      activeVersionId: versionId,
+    };
+    setAiVersions(updatedVersions);
+    storeVersions(updatedVersions);
+    storeActiveVersion(aiVersions.featureId, versionId);
+  };
+
+  const handleVersionDelete = (versionId: string) => {
+    if (!aiVersions || aiVersions.versions.length <= 1) return;
+
+    const updatedVersions = aiVersions.versions.filter(v => v.id !== versionId);
+    let newActiveVersionId = aiVersions.activeVersionId;
+
+    // If we deleted the active version, switch to the latest remaining version
+    if (versionId === aiVersions.activeVersionId) {
+      newActiveVersionId = updatedVersions[updatedVersions.length - 1].id;
+    }
+
+    const updatedAiVersions = {
+      ...aiVersions,
+      versions: updatedVersions,
+      activeVersionId: newActiveVersionId,
+    };
+
+    setAiVersions(updatedAiVersions);
+    storeVersions(updatedAiVersions);
+    storeActiveVersion(aiVersions.featureId, newActiveVersionId);
+  };
+
   const handleNewRequest = () => {
     setShowNewButton(false);
     setResult(null);
     setPattern(null);
     setVisualization(null);
     setMatchedTemplate(null);
-    setAiHtmlContent(null);
+    setAiVersions(null);
     setError(null);
   };
 
@@ -119,7 +256,7 @@ export default function Home() {
             {showNewButton && (
               <button
                 onClick={handleNewRequest}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors font-medium text-sm"
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-[1px] hover:bg-primary/90 transition-colors font-medium text-sm"
               >
                 New
               </button>
@@ -158,7 +295,7 @@ export default function Home() {
 
         {error && (
           <div className="max-w-3xl mx-auto mb-8">
-            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+            <div className="bg-destructive/10 border border-destructive/20 rounded-[1px] p-4">
               <p className="text-sm text-destructive">{error}</p>
             </div>
           </div>
@@ -181,9 +318,11 @@ export default function Home() {
               result={result}
               pattern={pattern}
               visualization={visualization}
-              aiHtmlContent={aiHtmlContent}
+              aiVersions={aiVersions}
               onAIVisualizationRequest={handleAIVisualizationRequest}
               onAIModificationRequest={handleAIModificationRequest}
+              onVersionSwitch={handleVersionSwitch}
+              onVersionDelete={handleVersionDelete}
             />
           </div>
         )}

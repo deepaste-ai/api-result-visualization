@@ -6,8 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { BarChart3, FileText, Sparkles, Edit3, Send, ExternalLink, Download, MoreVertical } from 'lucide-react';
-import { RequestResult, DataPattern, VisualizationConfig } from '@/types';
+import { BarChart3, FileText, Sparkles, Edit3, Send, ExternalLink, Download, MoreVertical, History, Trash2, ChevronUp, ChevronDown, Share2, Copy, CheckCircle } from 'lucide-react';
+import { RequestResult, DataPattern, VisualizationConfig, AIVisualizationVersions, AIVisualizationVersion } from '@/types';
 import { VisualizationView } from '@/components/VisualizationView';
 import { HtmlVisualizationViewer } from '@/components/HtmlVisualizationViewer';
 
@@ -15,26 +15,39 @@ interface ResultViewTabsProps {
   result: RequestResult;
   pattern: DataPattern;
   visualization: VisualizationConfig;
-  aiHtmlContent?: string | null;
+  aiVersions?: AIVisualizationVersions | null;
   onAIVisualizationRequest: (requirements?: string) => void;
   onAIModificationRequest: (modifications: string) => void;
+  onVersionSwitch: (versionId: string) => void;
+  onVersionDelete: (versionId: string) => void;
 }
 
 export function ResultViewTabs({
   result,
   pattern,
   visualization,
-  aiHtmlContent,
+  aiVersions,
   onAIVisualizationRequest,
-  onAIModificationRequest
+  onAIModificationRequest,
+  onVersionSwitch,
+  onVersionDelete
 }: ResultViewTabsProps) {
+  // Get current active version
+  const currentVersion = aiVersions?.activeVersionId
+    ? aiVersions.versions.find(v => v.id === aiVersions.activeVersionId)
+    : aiVersions?.versions?.[aiVersions.versions.length - 1]; // Default to latest if no active version set
+
   // Set default tab based on available content
-  const defaultTab = aiHtmlContent ? 'ai' : 'structured';
+  const defaultTab = currentVersion ? 'ai' : 'structured';
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const [showModificationInput, setShowModificationInput] = useState(false);
   const [modificationText, setModificationText] = useState('');
   const [aiRequirements, setAiRequirements] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [showVersionManager, setShowVersionManager] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const [shareSuccess, setShareSuccess] = useState(false);
 
   const handleGenerateAI = async () => {
     setIsGenerating(true);
@@ -60,34 +73,27 @@ export function ResultViewTabs({
   };
 
   const renderRawDataView = () => (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Raw Response Data</h3>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline">
-            {Array.isArray(result.response.body) ? 'Array' : typeof result.response.body}
-          </Badge>
-          <Badge variant="secondary">
-            {JSON.stringify(result.response.body).length} bytes
-          </Badge>
-        </div>
-      </div>
-      <div className="bg-muted/50 p-4 rounded-lg overflow-x-auto">
-        <pre className="text-sm font-mono whitespace-pre-wrap">
-          {JSON.stringify(result.response.body, null, 2)}
-        </pre>
-      </div>
+    <div className="bg-muted/50 p-4 rounded-[1px] overflow-x-auto">
+      <pre className="text-sm font-mono whitespace-pre-wrap">
+        {JSON.stringify(result.response.body, null, 2)}
+      </pre>
     </div>
   );
 
   const handleDownloadHtml = () => {
-    if (!aiHtmlContent) return;
+    if (!currentVersion) return;
 
-    const blob = new Blob([aiHtmlContent], { type: 'text/html' });
+    // Inject data into the HTML before download
+    const modifiedHtml = currentVersion.htmlContent.replace(
+      '</head>',
+      `<script>window.injectedData = ${JSON.stringify(result.response.body)};</script></head>`
+    );
+
+    const blob = new Blob([modifiedHtml], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'visualization.html';
+    a.download = `visualization-${currentVersion.name.replace(/\s+/g, '-').toLowerCase()}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -95,23 +101,127 @@ export function ResultViewTabs({
   };
 
   const handleOpenInNewTab = () => {
-    if (!aiHtmlContent) return;
+    if (!currentVersion) return;
 
-    const blob = new Blob([aiHtmlContent], { type: 'text/html' });
+    // Inject data into the HTML before opening in new tab
+    const modifiedHtml = currentVersion.htmlContent.replace(
+      '</head>',
+      `<script>window.injectedData = ${JSON.stringify(result.response.body)};</script></head>`
+    );
+
+    const blob = new Blob([modifiedHtml], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     window.open(url, '_blank');
   };
 
+  const handleCreateShareLink = async () => {
+    if (!currentVersion) return;
+
+    setIsSharing(true);
+    try {
+      const response = await fetch('/api/share-link', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          htmlContent: currentVersion.htmlContent,
+          data: result.response.body,
+          versionName: currentVersion.name,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create share link');
+      }
+
+      const data = await response.json();
+      setShareUrl(data.shareUrl);
+    } catch (error) {
+      console.error('Share link error:', error);
+      // You could show an error toast here
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const handleCopyShareUrl = async () => {
+    if (!shareUrl) return;
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareSuccess(true);
+      setTimeout(() => setShareSuccess(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy:', error);
+    }
+  };
+
+  const renderVersionManager = () => {
+    if (!aiVersions || aiVersions.versions.length === 0) return null;
+
+    return (
+      <div className="absolute bottom-4 left-4 z-10">
+        <div className="bg-background/95 backdrop-blur-sm border rounded-[1px] shadow-lg">
+          {/* Version Toggle Button */}
+          <button
+            onClick={() => setShowVersionManager(!showVersionManager)}
+            className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 rounded-[1px] text-sm"
+          >
+            <History className="h-4 w-4" />
+            <span>Version {aiVersions.versions.findIndex(v => v.id === currentVersion?.id) + 1}</span>
+            {showVersionManager ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+
+          {/* Version List */}
+          {showVersionManager && (
+            <div className="border-t max-h-48 overflow-y-auto">
+              {aiVersions.versions.map((version, index) => (
+                <div
+                  key={version.id}
+                  className={`flex items-center justify-between px-3 py-2 hover:bg-muted/50 ${
+                    version.id === currentVersion?.id ? 'bg-muted' : ''
+                  }`}
+                >
+                  <button
+                    onClick={() => onVersionSwitch(version.id)}
+                    className="flex-1 text-left text-sm"
+                  >
+                    <div className="font-medium">{version.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(version.createdAt).toLocaleString()}
+                    </div>
+                  </button>
+                  {aiVersions.versions.length > 1 && (
+                    <button
+                      onClick={() => onVersionDelete(version.id)}
+                      className="ml-2 p-1 hover:bg-destructive/10 hover:text-destructive rounded-[1px]"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const renderAIVisualizationView = () => {
-    if (aiHtmlContent) {
+    if (currentVersion) {
       return (
         <div className="relative">
           {/* HTML Viewer */}
           <HtmlVisualizationViewer
-            htmlContent={aiHtmlContent}
+            htmlContent={currentVersion.htmlContent}
             data={result.response.body}
             title=""
           />
+
+          {/* Version Manager - Bottom Left */}
+          {renderVersionManager()}
 
           {/* Floating Toolbar */}
           <div className="absolute bottom-4 right-4 flex gap-2">
@@ -123,6 +233,26 @@ export function ResultViewTabs({
             >
               <Edit3 className="h-4 w-4 mr-1" />
               Modify
+            </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleCreateShareLink}
+              disabled={isSharing}
+              className="shadow-lg hover:shadow-xl transition-shadow backdrop-blur-sm bg-background/90"
+            >
+              {isSharing ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-1" />
+                  Sharing...
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-4 w-4 mr-1" />
+                  Share
+                </>
+              )}
             </Button>
 
             <Button
@@ -145,6 +275,51 @@ export function ResultViewTabs({
               Download
             </Button>
           </div>
+
+          {/* Share URL Display */}
+          {shareUrl && (
+            <div className="absolute bottom-16 right-4 w-80 z-10">
+              <Card className="border-green-200 shadow-xl backdrop-blur-sm bg-background/95">
+                <CardContent className="pt-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      <span className="text-sm font-medium text-green-600">Share link created!</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={shareUrl}
+                        readOnly
+                        className="flex-1 text-sm px-3 py-2 border rounded bg-muted/50"
+                      />
+                      <Button
+                        size="sm"
+                        onClick={handleCopyShareUrl}
+                        variant={shareSuccess ? "default" : "outline"}
+                        className="min-w-[70px]"
+                      >
+                        {shareSuccess ? (
+                          <>
+                            <CheckCircle className="h-4 w-4 mr-1" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-4 w-4 mr-1" />
+                            Copy
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      This link can be shared with anyone and will work independently.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
           {/* Modification input panel */}
           {showModificationInput && (
@@ -183,7 +358,7 @@ export function ResultViewTabs({
                       >
                         {isGenerating ? (
                           <>
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <div className="h-4 w-4 animate-spin rounded-[1px] border-2 border-current border-t-transparent" />
                             Modifying...
                           </>
                         ) : (
@@ -236,7 +411,7 @@ export function ResultViewTabs({
                   >
                     {isGenerating ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                        <div className="animate-spin rounded-[1px] h-4 w-4 border-b-2 border-white"></div>
                         Generating...
                       </>
                     ) : (

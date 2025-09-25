@@ -35,3 +35,18 @@ export interface VisualizationConfig {
   components: any[];
   interactions: any[];
 }
+
+// AI Visualization Versioning
+export interface AIVisualizationVersion {
+  id: string;
+  name: string;
+  htmlContent: string;
+  createdAt: Date;
+  requirements?: string; // The user requirements that generated this version
+}
+
+export interface AIVisualizationVersions {
+  versions: AIVisualizationVersion[];
+  activeVersionId: string | null;
+  featureId: string; // The feature ID this belongs to (for localStorage key)
+}

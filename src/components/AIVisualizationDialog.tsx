@@ -85,7 +85,7 @@ export function AIVisualizationDialog({
           {/* Data Preview */}
           <div className="space-y-2">
             <h3 className="text-sm font-medium">Data Preview</h3>
-            <div className="bg-muted/50 p-3 rounded-lg">
+            <div className="bg-muted/50 p-3 rounded-[1px]">
               <div className="flex items-center gap-2 mb-2">
                 <Badge variant="outline" className="text-xs">
                   {Array.isArray(result.response.body) ? 'Array' : typeof result.response.body}
@@ -122,7 +122,7 @@ export function AIVisualizationDialog({
 
           {/* Error Display */}
           {error && (
-            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+            <div className="bg-destructive/10 border border-destructive/20 rounded-[1px] p-3">
               <p className="text-sm text-destructive">{error}</p>
             </div>
           )}

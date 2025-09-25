@@ -1,0 +1,61 @@
+/* Illustration-inspired Low-Saturation Theme */
+:root {
+  /* Primary Colors - from illustration */
+  --illustration-cream: #f8f6f2;
+  --illustration-teal: #4aae9a;
+  --illustration-orange: #d4a574;
+  --illustration-sage: #b8c5a0;
+  --illustration-gray: #8b9293;
+  --illustration-charcoal: #3a3d3e;
+
+  /* Semantic Color Mapping */
+  --background: #ffffff;
+  --foreground: var(--illustration-charcoal);
+  --primary: var(--illustration-teal);
+  --primary-foreground: #ffffff;
+  --secondary: var(--illustration-sage);
+  --secondary-foreground: var(--illustration-charcoal);
+  --muted: #f8f9fa;
+  --muted-foreground: var(--illustration-gray);
+  --accent: var(--illustration-orange);
+  --accent-foreground: #ffffff;
+  --card: #ffffff;
+  --card-foreground: var(--illustration-charcoal);
+  --border: #e5e7eb;
+  --input: #ffffff;
+  --ring: var(--illustration-teal);
+
+  /* Status Colors - with low saturation */
+  --success: var(--illustration-sage);
+  --warning: var(--illustration-orange);
+  --error: #c48b7a;
+  --info: var(--illustration-teal);
+}
+
+/* Apply theme to body */
+body {
+  background-color: #ffffff;
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Method badges with illustration colors */
+.method-get { background-color: var(--illustration-teal) !important; }
+.method-post { background-color: var(--illustration-sage) !important; }
+.method-put { background-color: var(--illustration-orange) !important; }
+.method-delete { background-color: var(--error) !important; }
+
+/* Status badges with illustration colors */
+.status-success { background-color: var(--illustration-sage) !important; }
+.status-redirect { background-color: var(--illustration-orange) !important; }
+.status-error { background-color: var(--error) !important; }
+
+/* Input elements - subtle borders */
+textarea, input {
+  border: 1px solid #e5e7eb !important;
+}
+
+textarea:focus, input:focus {
+  border-color: var(--illustration-teal) !important;
+  box-shadow: 0 0 0 1px var(--illustration-teal) !important;
+}

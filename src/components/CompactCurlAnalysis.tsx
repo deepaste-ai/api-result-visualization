@@ -16,29 +16,28 @@ export function CompactCurlAnalysis({ result }: CompactCurlAnalysisProps) {
   const path = url.pathname;
   const protocol = url.protocol.replace(':', '').toUpperCase();
 
-  // Method color
+  // Method color - using illustration palette
   const getMethodColor = (method: string) => {
     switch (method.toUpperCase()) {
-      case 'GET': return 'bg-blue-500 hover:bg-blue-600';
-      case 'POST': return 'bg-green-500 hover:bg-green-600';
-      case 'PUT': return 'bg-yellow-500 hover:bg-yellow-600';
-      case 'DELETE': return 'bg-red-500 hover:bg-red-600';
-      case 'PATCH': return 'bg-purple-500 hover:bg-purple-600';
-      default: return 'bg-gray-500 hover:bg-gray-600';
+      case 'GET': return 'method-get';
+      case 'POST': return 'method-post';
+      case 'PUT': return 'method-put';
+      case 'DELETE': return 'method-delete';
+      case 'PATCH': return 'method-put';
+      default: return 'bg-[#8b9293]';
     }
   };
 
-  // Status color
+  // Status color - using illustration palette
   const getStatusColor = (status: number) => {
-    if (status >= 200 && status < 300) return 'bg-green-500 hover:bg-green-600';
-    if (status >= 300 && status < 400) return 'bg-yellow-500 hover:bg-yellow-600';
-    if (status >= 400 && status < 500) return 'bg-orange-500 hover:bg-orange-600';
-    if (status >= 500) return 'bg-red-500 hover:bg-red-600';
-    return 'bg-gray-500 hover:bg-gray-600';
+    if (status >= 200 && status < 300) return 'status-success';
+    if (status >= 300 && status < 400) return 'status-redirect';
+    if (status >= 400) return 'status-error';
+    return 'bg-[#8b9293]';
   };
 
   return (
-    <div className="bg-muted/50 rounded-lg p-3 mb-6">
+    <div className="bg-muted/50 rounded-[1px] p-3 mb-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3 flex-wrap">
           <Badge className={`${getMethodColor(request.method)} text-white border-0 px-3 py-1`}>

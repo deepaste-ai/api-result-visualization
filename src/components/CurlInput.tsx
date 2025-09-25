@@ -33,7 +33,7 @@ export function CurlInput({ onSubmit, isLoading }: CurlInputProps) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="curl https://api.example.com/data"
-          className="min-h-[120px] font-mono text-sm resize-none"
+          className="min-h-[120px] font-mono text-sm resize-none rounded-[1px]"
           disabled={isLoading}
         />
       </div>

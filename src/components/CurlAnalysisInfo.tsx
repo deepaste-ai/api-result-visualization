@@ -55,7 +55,7 @@ export function CurlAnalysisInfo({ result, curlCommand }: CurlAnalysisInfoProps)
         {/* Request Overview */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="flex items-center gap-2">
-            <div className={`w-3 h-3 rounded-full ${getMethodColor(request.method)}`} />
+            <div className={`w-3 h-3 rounded-[1px] ${getMethodColor(request.method)}`} />
             <span className="font-semibold">{request.method}</span>
           </div>
 
@@ -79,7 +79,7 @@ export function CurlAnalysisInfo({ result, curlCommand }: CurlAnalysisInfoProps)
         {/* URL Path */}
         <div className="space-y-2">
           <div className="text-sm font-medium text-muted-foreground">Path</div>
-          <div className="font-mono text-sm bg-muted p-2 rounded">
+          <div className="font-mono text-sm bg-muted p-2 rounded-[1px]">
             {path || '/'}
           </div>
         </div>
@@ -95,7 +95,7 @@ export function CurlAnalysisInfo({ result, curlCommand }: CurlAnalysisInfoProps)
                     {key}
                   </Badge>
                   <span className="text-sm">=</span>
-                  <code className="text-sm bg-muted px-2 py-1 rounded">{value}</code>
+                  <code className="text-sm bg-muted px-2 py-1 rounded-[1px]">{value}</code>
                 </div>
               ))}
             </div>
@@ -112,7 +112,7 @@ export function CurlAnalysisInfo({ result, curlCommand }: CurlAnalysisInfoProps)
                   <Badge variant="secondary" className="font-mono">
                     {key}
                   </Badge>
-                  <code className="bg-muted px-2 py-1 rounded flex-1">{String(value)}</code>
+                  <code className="bg-muted px-2 py-1 rounded-[1px] flex-1">{String(value)}</code>
                 </div>
               ))}
             </div>
@@ -120,9 +120,9 @@ export function CurlAnalysisInfo({ result, curlCommand }: CurlAnalysisInfoProps)
         )}
 
         {/* Response Status */}
-        <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+        <div className="flex items-center justify-between p-3 bg-muted/50 rounded-[1px]">
           <div className="flex items-center gap-2">
-            <div className={`w-3 h-3 rounded-full ${getStatusColor(response.status)}`} />
+            <div className={`w-3 h-3 rounded-[1px] ${getStatusColor(response.status)}`} />
             <span className="font-semibold">Response</span>
             <Badge variant="outline">{response.status}</Badge>
             <span className="text-sm text-muted-foreground">{response.statusText}</span>

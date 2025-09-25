@@ -1,11 +1,10 @@
 'use client';
 
 import { RequestResult, DataPattern, VisualizationConfig } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { Sparkles } from 'lucide-react';
 
 interface VisualizationViewProps {
   result: RequestResult;
@@ -15,7 +14,6 @@ interface VisualizationViewProps {
 }
 
 export function VisualizationView({ result, pattern, visualization, onAIVisualizationClick }: VisualizationViewProps) {
-  const [showRaw, setShowRaw] = useState(false);
 
   const renderContent = () => {
     switch (pattern.type) {
@@ -41,7 +39,7 @@ export function VisualizationView({ result, pattern, visualization, onAIVisualiz
     }
 
     return (
-      <div className="rounded-md border">
+      <div className="rounded-[1px] border">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="border-b bg-muted/50">
@@ -112,7 +110,7 @@ export function VisualizationView({ result, pattern, visualization, onAIVisualiz
             <dt className="text-sm font-medium text-muted-foreground">{key}</dt>
             <dd className="col-span-2 text-sm">
               {typeof value === 'object' ? (
-                <pre className="bg-muted/50 p-2 rounded text-xs overflow-x-auto">
+                <pre className="bg-muted/50 p-2 rounded-[1px] text-xs overflow-x-auto">
                   {JSON.stringify(value, null, 2)}
                 </pre>
               ) : (
@@ -148,7 +146,7 @@ export function VisualizationView({ result, pattern, visualization, onAIVisualiz
 
   const renderTextView = () => {
     return (
-      <pre className="bg-muted/50 p-4 rounded-lg overflow-x-auto font-mono text-sm">
+      <pre className="bg-muted/50 p-4 rounded-[1px] overflow-x-auto font-mono text-sm">
         {String(pattern.structure)}
       </pre>
     );
@@ -156,7 +154,7 @@ export function VisualizationView({ result, pattern, visualization, onAIVisualiz
 
   const renderJsonView = () => {
     return (
-      <pre className="bg-muted/50 p-4 rounded-lg overflow-x-auto font-mono text-sm">
+      <pre className="bg-muted/50 p-4 rounded-[1px] overflow-x-auto font-mono text-sm">
         {JSON.stringify(pattern.structure, null, 2)}
       </pre>
     );
@@ -165,54 +163,9 @@ export function VisualizationView({ result, pattern, visualization, onAIVisualiz
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <CardTitle>API Response</CardTitle>
-              <CardDescription>
-                Pattern: <Badge variant="outline" className="ml-2">{pattern.type}</Badge>
-              </CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                onClick={onAIVisualizationClick}
-                size="sm"
-                className="mr-2"
-              >
-                <Sparkles className="h-4 w-4 mr-2" />
-                AI Visualization
-              </Button>
-              <Badge variant={result.response.status < 400 ? 'default' : 'destructive'}>
-                {result.response.status}
-              </Badge>
-              <Badge variant="secondary">
-                {result.response.responseTime}ms
-              </Badge>
-            </div>
-          </div>
-        </CardHeader>
         <CardContent>
           {renderContent()}
         </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader
-          className="cursor-pointer select-none"
-          onClick={() => setShowRaw(!showRaw)}
-        >
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm">Raw Response</CardTitle>
-            {showRaw ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </div>
-        </CardHeader>
-        {showRaw && (
-          <CardContent>
-            <pre className="bg-muted/50 p-4 rounded-lg overflow-x-auto text-xs font-mono">
-              {JSON.stringify(result.response.body, null, 2)}
-            </pre>
-          </CardContent>
-        )}
       </Card>
     </div>
   );
